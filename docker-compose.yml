@@ -1,5 +1,6 @@
 services:
   mysql:
+    restart: unless-stopped
     image: mysql:8
     container_name: mysql-db
     environment:
@@ -14,6 +15,7 @@ services:
       retries: 10
 
   backend:
+    restart: unless-stopped
     image: yassine1353/yassinemlaouah-4ssa4-gestionprojets:latest
     build: ./backend
     container_name: backend-app
@@ -29,6 +31,7 @@ services:
       - "8081:8081"
 
   prometheus:
+    restart: unless-stopped
     image: prom/prometheus:latest
     container_name: prometheus
     volumes:
@@ -39,6 +42,7 @@ services:
       - backend
 
   grafana:
+    restart: unless-stopped
     image: grafana/grafana:latest
     container_name: grafana
     environment:
