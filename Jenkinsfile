@@ -1,44 +1,60 @@
 pipeline {
     agent any
+
     environment {
         IMAGE = 'yassine1353/yassinemlaouah-4ssa4-gestionprojets'
         DOCKERHUB = credentials('dockerhub-creds')
     }
+
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+
     stages {
         stage('Checkout') {
             steps { checkout scm }
         }
-        stage('Maven clean') {
-            steps { dir('backend') { sh 'chmod +x mvnw && ./mvnw clean' } }
-        }
-        stage('Maven install / package') {
-            steps { dir('backend') { sh './mvnw install package -DskipTests' } }
-        }
-        stage('SonarQube') {
+
+        stage('Build') {
             steps {
                 dir('backend') {
-                    withSonarQubeEnv('sonarqube') {
-                        sh './mvnw sonar:sonar -Dsonar.projectKey=gestion-projets'
-                    }
+                    sh 'chmod +x mvnw && ./mvnw clean package -DskipTests'
                 }
             }
         }
-        stage('Docker build') {
+
+        stage('Tests') {
+            steps {
+                sh '''
+                    docker start mysql-db || true
+                    until [ "$(docker inspect -f '{{.State.Health.Status}}' mysql-db)" = "healthy" ]; do sleep 3; done
+                '''
+                dir('backend') {
+                    sh './mvnw test'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('Docker Build') {
             steps {
                 sh 'docker build -t $IMAGE:$BUILD_NUMBER -t $IMAGE:latest backend'
             }
         }
-        stage('Docker push') {
+
+        stage('Docker Push') {
             steps {
                 sh 'echo $DOCKERHUB_PSW | docker login -u $DOCKERHUB_USR --password-stdin'
                 sh 'docker push $IMAGE:$BUILD_NUMBER'
                 sh 'docker push $IMAGE:latest'
             }
         }
-        stage('Deploy') {
-            steps { sh 'docker compose up -d' }
-        }
     }
+
     post {
         always { sh 'docker logout || true' }
     }
