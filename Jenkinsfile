@@ -40,6 +40,16 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('sonarqube') {
+                        sh './mvnw sonar:sonar -Dsonar.projectKey=gestion-projets'
+                    }
+                }
+            }
+        }
+
         stage('Docker Build') {
             steps {
                 sh 'docker build -t $IMAGE:$BUILD_NUMBER -t $IMAGE:latest backend'
@@ -51,6 +61,12 @@ pipeline {
                 sh 'echo $DOCKERHUB_PSW | docker login -u $DOCKERHUB_USR --password-stdin'
                 sh 'docker push $IMAGE:$BUILD_NUMBER'
                 sh 'docker push $IMAGE:latest'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh 'docker compose -p devops-appgestiondesprojets up -d --build'
             }
         }
     }
