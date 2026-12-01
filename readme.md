@@ -32,7 +32,7 @@ The backend properties were corrected so spring.jpa.properties.hibernate.format_
 
 ## Remaining actions to complete the CI run
 
-A successful end-to-end Jenkins build has not been run yet. Jenkins has a credential with ID dockerhub-creds, but its secret cannot be validated here. The configured SonarQube server is named sonarqube, URL http://localhost:9000, and references credential ID sonar-token; that credential is currently missing. No Sonar analysis or Quality Gate result is claimed yet.
+A successful end-to-end Jenkins build has not been run yet. Jenkins build #4 checked out the pushed revision and passed Checkout, Maven Build, and Tests, then stopped at SonarQube Analysis with the message “No credentials specified.” The Jenkins credential ID sonar-token is not present, so no Sonar analysis or Quality Gate result is claimed. The configured SonarQube server is named sonarqube and uses URL http://localhost:9000. Build #3 used the older revision: Maven and tests passed and Docker Hub login succeeded, but Docker image upload failed when the registry connection was reset. Retry the pipeline after credentials are configured and network connectivity is available. The Jenkins credential ID dockerhub-creds is present, and its login stage succeeded.
 
 1. Open SonarQube at http://192.168.56.10:9000. Sign in with the initial admin / admin login and change the password in the browser.
 2. In SonarQube, open My Account → Security, generate a user token, and copy it directly into Jenkins. Do not paste it into chat, this README, Git, or a terminal command.
